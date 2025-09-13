@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Student Wellness & Mental Health Monitoring</title>
+	<style>
+		body {
+			font-family: 'Segoe UI', Arial, sans-serif;
+			background: linear-gradient(120deg, #e0eafc, #cfdef3);
+			margin: 0;
+			padding: 0;
+		}
+		header {
+			background: #4f8cff;
+			color: white;
+			padding: 2rem 1rem;
+			text-align: center;
+		}
+		main {
+			max-width: 900px;
+			margin: 2rem auto;
+			background: white;
+			border-radius: 12px;
+			box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+			padding: 2rem;
+		}
+		h2 {
+			color: #4f8cff;
+		}
+		.section {
+			margin-bottom: 2rem;
+		}
+		.mood-tracker {
+			display: flex;
+			gap: 1rem;
+			justify-content: center;
+			flex-wrap: wrap;
+		}
+		.mood-btn {
+			font-size: 2rem;
+			background: #f0f4ff;
+			border: none;
+			border-radius: 50%;
+			width: 60px;
+			height: 60px;
+			cursor: pointer;
+			transition: background 0.2s;
+		}
+		.mood-btn:hover {
+			background: #d0e2ff;
+		}
+		.resources ul {
+			padding-left: 1.2rem;
+		}
+		.contact {
+			background: #f7faff;
+			padding: 1rem;
+			border-radius: 8px;
+		}
+		.success {
+			color: green;
+			margin-top: 1rem;
+		}
+		.dashboard {
+			background: #f0f4ff;
+			border-radius: 8px;
+			padding: 1rem;
+			margin-top: 1rem;
+		}
+		canvas {
+			max-width: 100%;
+		}
+		@media (max-width: 600px) {
+			main {
+				padding: 1rem;
+			}
+			.mood-tracker {
+				flex-direction: column;
+				align-items: center;
+			}
+		}
+	</style>
+</head>
+<body>
+	<header>
+		<h1>Student Wellness & Mental Health Monitoring</h1>
+		<p>Your wellbeing matters. Track your mood, view trends, and get personalized support.</p>
+	</header>
+	<main>
+		<section class="section">
+			<h2>Daily Mood & Wellness Check-In</h2>
+			<div class="mood-tracker">
+				<button class="mood-btn" onclick="submitMood('😊', 8)">😊</button>
+				<button class="mood-btn" onclick="submitMood('🙂', 6)">🙂</button>
+				<button class="mood-btn" onclick="submitMood('😐', 4)">😐</button>
+				<button class="mood-btn" onclick="submitMood('😔', 2)">😔</button>
+				<button class="mood-btn" onclick="submitMood('😢', 1)">😢</button>
+			</div>
+			<div id="mood-message"></div>
+		</section>
+		<section class="section dashboard">
+			<h2>Wellness Trends Dashboard</h2>
+			<canvas id="moodChart" height="120"></canvas>
+		</section>
+		<section class="section">
+			<h2>Sentiment Analysis & Recommendations</h2>
+			<div id="sentiment-result">Share your mood to get insights and tips!</div>
+			<div id="recommendations"></div>
+		</section>
+		<section class="section resources">
+			<h2>Wellness Resources</h2>
+			<ul>
+				<li><a href="https://www.mind.org.uk/" target="_blank">Mind: Mental Health Support</a></li>
+				<li><a href="https://www.headspace.com/" target="_blank">Headspace: Meditation & Mindfulness</a></li>
+				<li><a href="https://www.studenthealth.gov/" target="_blank">Student Health Portal</a></li>
+			</ul>
+		</section>
+		<section class="section contact">
+			<h2>Contact & Support</h2>
+			<form id="contact-form" onsubmit="return submitContact(event)">
+				<label for="name">Name:</label><br>
+				<input type="text" id="name" name="name" required><br><br>
+				<label for="message">Message:</label><br>
+				<textarea id="message" name="message" rows="3" required></textarea><br><br>
+				<button type="submit">Send</button>
+			</form>
+			<div id="contact-success"></div>
+		</section>
+	</main>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+	<script>
+		// Mood data storage (local for demo)
+		let moodData = JSON.parse(localStorage.getItem('moodData') || '[]');
+
+		function submitMood(mood, score) {
+			const today = new Date().toLocaleDateString();
+			moodData.push({ date: today, mood, score });
+			localStorage.setItem('moodData', JSON.stringify(moodData));
+			document.getElementById('mood-message').innerHTML = <span class='success'>Thank you for sharing your mood: ${mood}</span>;
+			analyzeSentiment(score);
+			showRecommendations(score);
+			updateChart();
+		}
+
+		function analyzeSentiment(score) {
+			let sentiment = '';
+			if (score >= 7) sentiment = 'Positive';
+			else if (score >= 5) sentiment = 'Neutral';
+			else sentiment = 'Negative';
+			document.getElementById('sentiment-result').innerHTML = Emotional State: <b>${sentiment}</b>;
+		}
+
+		function showRecommendations(score) {
+			let rec = '';
+			if (score >= 7) {
+				rec = 'Keep up the positive mood! Try sharing your happiness with friends or journaling.';
+			} else if (score >= 5) {
+				rec = 'Consider a short walk, some deep breathing, or listening to music to boost your mood.';
+			} else {
+				rec = 'It’s okay to feel down. Reach out to a counselor, talk to someone you trust, or try a mindfulness exercise.';
+			}
+			document.getElementById('recommendations').innerHTML = <b>Recommendation:</b> ${rec};
+		}
+
+		function updateChart() {
+			const ctx = document.getElementById('moodChart').getContext('2d');
+			const dates = moodData.map(m => m.date);
+			const scores = moodData.map(m => m.score);
+			if (window.moodChartInstance) window.moodChartInstance.destroy();
+			window.moodChartInstance = new Chart(ctx, {
+				type: 'line',
+				data: {
+					labels: dates,
+					datasets: [{
+						label: 'Mood Score',
+						data: scores,
+						borderColor: '#4f8cff',
+						backgroundColor: 'rgba(79,140,255,0.1)',
+						fill: true,
+						tension: 0.3
+					}]
+				},
+				options: {
+					scales: {
+						y: { min: 0, max: 10 }
+					}
+				}
+			});
+		}
+
+		function submitContact(event) {
+			event.preventDefault();
+			document.getElementById('contact-success').innerHTML = "<span class='success'>Your message has been sent. Thank you!</span>";
+			document.getElementById('contact-form').reset();
+			return false;
+		}
+
+		// Initial chart load
+		updateChart();
+	</script>
+</body>
+</html>
